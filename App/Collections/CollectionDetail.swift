@@ -11,6 +11,9 @@ struct CollectionDetail: View {
     @State private var loaded: [Asset]?
     /// Person umbenannt: neuer Titel ohne Neuladen
     @State private var renamed: String?
+    /// Gesamtzahl, solange eine große Person noch seitenweise nachlädt
+    @State private var total: Int?
+    @AppStorage("collections.newestFirst") private var newestFirst = true
 
     var body: some View {
         switch route {
@@ -33,12 +36,15 @@ struct CollectionDetail: View {
     }
 
     private var grid: some View {
-        AssetGridScreen(title: renamed ?? title, subtitle: loaded.map { $0.count == 1 ? String(localized: "1 Objekt") : String(localized: "\($0.count) Objekte") } ?? "",
+        AssetGridScreen(title: renamed ?? title, subtitle: (total ?? loaded?.count).map { $0 == 1 ? String(localized: "1 Objekt") : String(localized: "\($0) Objekte") } ?? "",
                         assets: loaded ?? [], loading: loaded == nil,
                         menu: personMenu,
                         onRemove: { id in withAnimation(.snappy) { loaded?.removeAll { $0.id == id } } },
                         back: { if case .folderPhotos = route { true } else { false } }())
-            .task { if loaded == nil { loaded = await load() } }
+            .task {
+                guard loaded == nil else { return }
+                if case .person(let p) = route { await streamPerson(p.id) } else { loaded = await load() }
+            }
             // nach Einblenden/Wiederherstellen in der Einzelansicht die Liste auffrischen
             .onChange(of: app.viewer == nil) { _, closed in
                 guard closed, case .category(let c) = route, c.locked else { return }
@@ -74,6 +80,22 @@ struct CollectionDetail: View {
         case .allMemories: String(localized: "Rückblicke")
         default: ""
         }
+    }
+
+    /// Person seitenweise: die ersten Fotos sofort zeigen, den Rest im Hintergrund anhängen (GitHub #70).
+    /// Zuerst die Seite, die oben im Raster steht (neueste bzw. älteste).
+    private func streamPerson(_ id: String) async {
+        Task { if let n = await ImmichClient.shared.personCount(id) { total = n } }
+        var first = true
+        do {
+            try await ImmichClient.shared.searchStream(filter: ["personIds": ["any": [id]]],
+                                                       order: newestFirst ? "desc" : "asc") { page in
+                let add = page.map(\.asset)
+                if first { loaded = add; first = false } else { loaded?.append(contentsOf: add) }
+            }
+        } catch {}
+        if loaded == nil { loaded = [] }
+        total = nil   // ab jetzt zählt die geladene Liste (Entfernen aktualisiert sie)
     }
 
     private func load() async -> [Asset] {

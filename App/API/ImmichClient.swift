@@ -427,6 +427,27 @@ final class ImmichClient: NSObject, URLSessionDelegate, @unchecked Sendable {
         return (out, cursor)
     }
 
+    /// Wie `search`, liefert aber jede Seite sofort an `onPage` – die erste klein, damit die Ansicht gleich etwas
+    /// zeigt, der Rest folgt im Hintergrund (GitHub #70: große Personen brauchten 10–12 s bis zum ersten Bild).
+    @MainActor func searchStream(filter: [String: Any], order: String = "desc", first: Int = 300, page: Int = 1000,
+                                 onPage: ([AssetDTO]) -> Void) async throws {
+        var cursor: String?
+        var size = first
+        repeat {
+            let r = try await searchPage(filter: filter, size: size, cursor: cursor, order: order)
+            onPage(r.items)
+            cursor = r.next
+            size = page
+        } while cursor != nil && !Task.isCancelled
+    }
+
+    /// Anzahl der Fotos einer Person (für die Überschrift, solange der Rest noch lädt)
+    func personCount(_ id: String) async -> Int? {
+        struct S: Decodable { let assets: Int }
+        let s: S? = try? await request("people/\(id)/statistics")
+        return s?.assets
+    }
+
     /// Ohne eigene Sichtbarkeit nur die Mediathek: Immich liefert sonst auch die Videoteile der Live Photos
     /// („hidden“) und Ausgeblendetes („archive“) mit.
     static func visible(_ f: [String: Any]) -> [String: Any] {

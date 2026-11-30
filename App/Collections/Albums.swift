@@ -166,12 +166,19 @@ struct AlbumScreen: View {
         .navigationDestination(isPresented: $showMap) { MapScreen(markers: markers) }
     }
 
+    /// Seitenweise wie bei Personen (GitHub #70): große Alben zeigen die ersten Fotos sofort.
     private func load() async {
-        async let a = try? ImmichClient.shared.albumAssets(ref.id)
         async let l = try? ImmichClient.shared.albums()
-        let list = await a, all = await l
-        if let list { assets = list.map(\.asset) } else if assets == nil { assets = [] }
-        if let found = all?.first(where: { $0.id == ref.id }) { info = found }
+        var fresh: [Asset] = [], shown = false
+        do {
+            try await ImmichClient.shared.searchStream(filter: ["albumIds": ["any": [ref.id]]], order: ascending ? "asc" : "desc") { page in
+                fresh += page.map(\.asset)
+                // beim ersten Öffnen sofort zeigen; beim Auffrischen erst die fertige Liste tauschen (kein Springen)
+                if assets == nil || shown { assets = fresh; shown = true }
+            }
+            assets = fresh
+        } catch { if assets == nil { assets = [] } }
+        if let found = await l?.first(where: { $0.id == ref.id }) { info = found }
     }
 
     // MARK: Kopf
