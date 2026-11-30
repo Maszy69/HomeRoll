@@ -62,6 +62,8 @@ struct AlbumScreen: View {
     @Environment(\.dismiss) private var dismiss
     @State private var assets: [Asset]?
     @State private var info: AlbumDTO?
+    /// erstes Laden eines großen Albums läuft noch (Überschrift zeigt dann die Gesamtzahl)
+    @State private var loadingRest = false
     @State private var picker = false
     @State private var renaming = false
     @State private var newName = ""
@@ -81,7 +83,8 @@ struct AlbumScreen: View {
     }
     private var cover: String? { info?.albumThumbnailAssetId ?? sorted.first(where: \.isImage)?.id }
     private var countText: String {
-        let n = assets?.count ?? 0
+        // solange der Rest noch nachlädt, die Gesamtzahl des Albums zeigen
+        let n = (loadingRest ? info?.assetCount : nil) ?? assets?.count ?? 0
         return n == 1 ? String(localized: "1 Objekt") : String(localized: "\(n) Objekte")
     }
 
@@ -168,7 +171,9 @@ struct AlbumScreen: View {
 
     /// Seitenweise wie bei Personen (GitHub #70): große Alben zeigen die ersten Fotos sofort.
     private func load() async {
-        async let l = try? ImmichClient.shared.albums()
+        Task { if let found = (try? await ImmichClient.shared.albums())?.first(where: { $0.id == ref.id }) { info = found } }
+        if assets == nil { loadingRest = true }
+        defer { loadingRest = false }
         var fresh: [Asset] = [], shown = false
         do {
             try await ImmichClient.shared.searchStream(filter: ["albumIds": ["any": [ref.id]]], order: ascending ? "asc" : "desc") { page in
@@ -178,7 +183,6 @@ struct AlbumScreen: View {
             }
             assets = fresh
         } catch { if assets == nil { assets = [] } }
-        if let found = await l?.first(where: { $0.id == ref.id }) { info = found }
     }
 
     // MARK: Kopf
