@@ -1,0 +1,46 @@
+name: Immich fixture integration on macOS
+
+on:
+  push:
+    branches: [homeroll-ai]
+    paths:
+      - .github/workflows/immich-integration-macos.yml
+      - App/LocalSemanticSearch/**
+      - App/API/Models.swift
+      - Resources/SemanticModel.json
+      - ci/ios-integration/immich-fixture.py
+      - ci/immich-integration-macos/**
+      - ci/semantic/fetch-model.py
+      - ci/semantic/catalog/**
+
+permissions:
+  contents: read
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+
+jobs:
+  integration:
+    if: github.event.repository.private == false
+    runs-on: macos-26-intel
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Compile the semantic integration executable
+        shell: bash
+        run: |
+          xcrun swiftc -swift-version 6 -O App/API/Models.swift \
+            App/LocalSemanticSearch/{CLIPTokenizer,MobileCLIPS2,SemanticIndex,SemanticModels,SemanticImmichSource,SemanticLibrary}.swift \
+            ci/immich-integration-macos/*.swift -lsqlite3 -o "$RUNNER_TEMP/immich-integration"
+      - name: Index and search the local fixture
+        shell: bash
+        run: |
+          inputs="$RUNNER_TEMP/immich-integration-models"
+          python3 ci/semantic/fetch-model.py "$inputs"
+          python3 ci/ios-integration/immich-fixture.py "$inputs" &
+          fixture_pid=$!
+          trap 'kill "$fixture_pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:29864/health
+          "$RUNNER_TEMP/immich-integration"
