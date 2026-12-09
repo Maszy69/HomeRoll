@@ -13,21 +13,17 @@ private func selectFixture(_ phase: String, server: URL) async throws {
 
 private func runIntegration() async throws {
     let server = URL(string: "http://127.0.0.1:29864")!
-    let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-    defer { try? FileManager.default.removeItem(at: root) }
+    try require(CommandLine.arguments.count == 2, "Expected the test directory containing compiled models")
+    let root = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
     let manifestURL = URL(fileURLWithPath: "Resources/SemanticModel.json")
-    let pinned = try JSONDecoder().decode(SemanticModels.Manifest.self, from: Data(contentsOf: manifestURL))
-    let manifest = SemanticModels.Manifest(id: pinned.id, files: pinned.files.map { file in
-        .init(path: file.path, url: server.appendingPathComponent("models/" + file.path), sha256: file.sha256)
-    })
+    let manifest = try JSONDecoder().decode(SemanticModels.Manifest.self, from: Data(contentsOf: manifestURL))
     let source = SemanticImmichSource(server: server, token: UUID().uuidString)
     let library = SemanticLibrary(root: root, modelManifest: manifest)
     let pizza = "00000000-0000-4000-8000-000000000011"
     let pasta = "00000000-0000-4000-8000-000000000012"
     let redCar = "00000000-0000-4000-8000-000000000013"
 
-    try await library.install { _, _ in }
-    try require(try await library.installed(), "Pinned model installation")
+    try require(try await library.installed(), "Verified Core ML encoders available")
 
     try await library.scan(source) { progress in
         if progress.visitedBuckets == progress.totalBuckets { print(progress) }

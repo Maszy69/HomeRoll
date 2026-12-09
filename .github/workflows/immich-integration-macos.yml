@@ -34,13 +34,25 @@ jobs:
           xcrun swiftc -swift-version 6 -O App/API/Models.swift \
             App/LocalSemanticSearch/{CLIPTokenizer,MobileCLIPS2,SemanticIndex,SemanticModels,SemanticImmichSource,SemanticLibrary}.swift \
             ci/immich-integration-macos/*.swift -lsqlite3 -o "$RUNNER_TEMP/immich-integration"
-      - name: Index and search the local fixture
+      - name: Compile the verified model pair
         shell: bash
         run: |
           inputs="$RUNNER_TEMP/immich-integration-models"
           python3 ci/semantic/fetch-model.py "$inputs"
+          model="$(python3 -c 'import json; print(json.load(open("Resources/SemanticModel.json"))["id"])')"
+          compiled="$RUNNER_TEMP/immich-integration-root/models/$model"
+          mkdir -p "$compiled"
+          for kind in image text; do
+            xcrun coremlcompiler compile "$inputs/mobileclip_s2_${kind}.mlpackage" "$compiled"
+          done
+          cp "$inputs/merges.txt" "$inputs/vocab.json" "$compiled/"
+      - name: Index and search the local fixture
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          inputs="$RUNNER_TEMP/immich-integration-models"
           python3 ci/ios-integration/immich-fixture.py "$inputs" &
           fixture_pid=$!
           trap 'kill "$fixture_pid" 2>/dev/null || true' EXIT
-          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:29864/health
-          "$RUNNER_TEMP/immich-integration"
+          curl --fail --silent --show-error --max-time 5 --retry 5 --retry-connrefused --retry-delay 1 http://127.0.0.1:29864/health
+          "$RUNNER_TEMP/immich-integration" "$RUNNER_TEMP/immich-integration-root"
