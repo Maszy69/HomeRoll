@@ -1,0 +1,170 @@
+[
+  {
+    "id": "pizza-margherita",
+    "file": "pizza-margherita.jpg",
+    "labels": [
+      "food",
+      "pizza"
+    ],
+    "source": "https://commons.wikimedia.org/wiki/File:Eq_it-na_pizza-margherita_sep2005_sml.jpg",
+    "originalURL": "https://upload.wikimedia.org/wikipedia/commons/a/a3/Eq_it-na_pizza-margherita_sep2005_sml.jpg",
+    "creator": "Valerio Capello at English Wikipedia",
+    "license": "CC BY-SA 3.0",
+    "licenseURL": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "sha256": "bf49f90c38958cf5ceffa2b848211543f448b6ea8b4a93fb28280c7b52d11f03"
+  },
+  {
+    "id": "pizza-vegetarian",
+    "file": "pizza-vegetarian.jpg",
+    "labels": [
+      "food",
+      "pizza"
+    ],
+    "source": "https://commons.wikimedia.org/wiki/File:Vegetarian_Pizza.jpg",
+    "originalURL": "https://upload.wikimedia.org/wikipedia/commons/7/7e/Vegetarian_Pizza.jpg",
+    "creator": "Petar Milošević",
+    "license": "CC BY-SA 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sha256": "750531ae4ab80c8df579e019462443d73361ce9885b9624a5b75360f319e54e0"
+  },
+  {
+    "id": "pasta-red-sauce",
+    "file": "pasta-red-sauce.jpg",
+    "labels": [
+      "food"
+    ],
+    "source": "https://commons.wikimedia.org/wiki/File:A_plate_of_red_sauce_pasta.jpg",
+    "originalURL": "https://upload.wikimedia.org/wikipedia/commons/4/48/A_plate_of_red_sauce_pasta.jpg",
+    "creator": "Masum-al-Hasan Rocky",
+    "license": "CC BY-SA 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sha256": "2d7bb3cf7732a324a397fc76aeb902def5e204618478cc82835a8084a27d74ab"
+  },
+  {
+    "id": "pasta-toscana",
+    "file": "pasta-toscana.jpg",
+    "labels": [
+      "food"
+    ],
+    "source": "https://commons.wikimedia.org/wiki/File:Pasta_Toscana.png",
+    "originalURL": "https://upload.wikimedia.org/wikipedia/commons/4/46/Pasta_Toscana.png",
+    "creator": "punctuated",
+    "license": "CC BY 2.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/2.0",
+    "sha256": "f5e8e6e71846a0d8fb200a1ea44d8ed82a6aa27b6097d6241e566b5ba72cf582"
+  },
+  {
+    "id": "car-ferrari",
+    "file": "car-ferrari.jpg",
+    "labels": [
+      "red-car"
+    ],
+    "source": "https://commons.wikimedia.org/wiki/File:Red_Ferrari_sports_car_in_HK_20190608_191049.jpg",
+    "originalURL": "https://upload.wikimedia.org/wikipedia/commons/f/fc/Red_Ferrari_sports_car_in_HK_20190608_191049.jpg",
+    "creator": "David290",
+    "license": "CC BY-SA 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sha256": "e86509d2c120aaf2cb311ee798689b3e68cfdb577eee5644f50fd95533a2bcc4",
+    "changes": "Also cropped left and right to keep the photograph centered on the car."
+  },
+  {
+    "id": "car-mini",
+    "file": "car-mini.jpg",
+    "labels": [
+      "red-car"
+    ],
+    "source": "https://commons.wikimedia.org/wiki/File:A_red_Mini_Cooper_in_front_a_vintage_brick_house,_Auckland_-_0251.jpg",
+    "originalURL": "https://upload.wikimedia.org/wikipedia/commons/0/05/A_red_Mini_Cooper_in_front_a_vintage_brick_house%2C_Auckland_-_0251.jpg",
+    "creator": "Jorge Royan",
+    "license": "CC BY-SA 3.0",
+    "licenseURL": "https://creativecommons.org/licenses/by-sa/3.0",
+    "sha256": "66ddb9270070bfb6fc6ddaa7af2c1bef7620457930119cd1b03d77860297541b"
+  },
+  {
+    "id": "car-porsche",
+    "file": "car-porsche.jpg",
+    "labels": [
+      "red-car"
+    ],
+    "source": "https://commons.wikimedia.org/wiki/File:Red_Porsche_in_motion.jpg",
+    "originalURL": "https://upload.wikimedia.org/wikipedia/commons/c/c7/Red_Porsche_in_motion.jpg",
+    "creator": "Darren765",
+    "license": "CC BY 2.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/2.0",
+    "sha256": "d76936a405723c79dfce66e7e3cf10732a207004e8f6df4349ae598885da50c5"
+  },
+  {
+    "id": "car-cuba",
+    "file": "car-cuba.jpg",
+    "labels": [],
+    "source": "https://commons.wikimedia.org/wiki/File:Blue_Car,_Cuba.jpg",
+    "originalURL": "https://upload.wikimedia.org/wikipedia/commons/b/b6/Blue_Car%2C_Cuba.jpg",
+    "creator": "Patrick Nouhailler",
+    "license": "CC BY-SA 2.0",
+    "licenseURL": "https://creativecommons.org/licenses/by-sa/2.0",
+    "sha256": "4218f660e2c2442ff602556277eaf72ba2cfe0275abb5a0c4d2820ba12b26fed"
+  },
+  {
+    "id": "car-vintage",
+    "file": "car-vintage.jpg",
+    "labels": [],
+    "source": "https://commons.wikimedia.org/wiki/File:Vintage_blue_car_in_St._Catharines.jpg",
+    "originalURL": "https://upload.wikimedia.org/wikipedia/commons/a/a8/Vintage_blue_car_in_St._Catharines.jpg",
+    "creator": "Gogerr",
+    "license": "CC BY-SA 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sha256": "fc88548d12cce33acb9cd51c090646c54eba1f14063c27c98a58aa163995e0f7"
+  },
+  {
+    "id": "sunset-coal-oil-point",
+    "file": "sunset-coal-oil-point.jpg",
+    "labels": [
+      "sunset"
+    ],
+    "source": "https://commons.wikimedia.org/wiki/File:Sunset_at_Coal_Oil_Point.jpg",
+    "originalURL": "https://upload.wikimedia.org/wikipedia/commons/5/5f/Sunset_at_Coal_Oil_Point.jpg",
+    "creator": "Glenn Beltz",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0",
+    "sha256": "d0da2db17f24c04d627593a0549be0b7a786e0b4bab3f5872f7c86e61302c04d"
+  },
+  {
+    "id": "sunset-noronha",
+    "file": "sunset-noronha.jpg",
+    "labels": [
+      "sunset"
+    ],
+    "source": "https://commons.wikimedia.org/wiki/File:Sunset_at_Noronhas%27_beach.jpg",
+    "originalURL": "https://upload.wikimedia.org/wikipedia/commons/1/1f/Sunset_at_Noronhas%27_beach.jpg",
+    "creator": "NicolasAlbuquerqueWolf",
+    "license": "CC BY-SA 3.0",
+    "licenseURL": "https://creativecommons.org/licenses/by-sa/3.0",
+    "sha256": "68a029d91c8013418633863ddcb3ec321c3173fc9597b24f7e5c6f3e8f6c54f6"
+  },
+  {
+    "id": "snow-caucasus",
+    "file": "snow-caucasus.jpg",
+    "labels": [
+      "snow"
+    ],
+    "source": "https://commons.wikimedia.org/wiki/File:Sofia_Massif_and_Sofia_Glacier,_Karachay-Cherkessia,_Caucasus_Mountains.jpg",
+    "originalURL": "https://upload.wikimedia.org/wikipedia/commons/1/16/Sofia_Massif_and_Sofia_Glacier%2C_Karachay-Cherkessia%2C_Caucasus_Mountains.jpg",
+    "creator": "Vyacheslav Argenberg",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0",
+    "sha256": "9b1be800d2d647a09ec479cc4def932cfc37b01ada55f4bf06302dc0eb98a82e"
+  },
+  {
+    "id": "snow-himalayas",
+    "file": "snow-himalayas.jpg",
+    "labels": [
+      "snow"
+    ],
+    "source": "https://commons.wikimedia.org/wiki/File:Mountains_in_snow,_Mountain_lake,_Chola_Valley,_Nepal,_Himalayas.jpg",
+    "originalURL": "https://upload.wikimedia.org/wikipedia/commons/5/5a/Mountains_in_snow%2C_Mountain_lake%2C_Chola_Valley%2C_Nepal%2C_Himalayas.jpg",
+    "creator": "Vyacheslav Argenberg",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0",
+    "sha256": "f1b33b5940f0f499214bb644d81b4db01eed18c8337d0ca53722366cc2e0d872"
+  }
+]

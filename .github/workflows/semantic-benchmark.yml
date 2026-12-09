@@ -1,0 +1,72 @@
+name: MobileCLIP semantic benchmark
+
+on:
+  push:
+    branches: [homeroll-ai]
+    paths:
+      - .github/workflows/semantic-benchmark.yml
+      - App/LocalSemanticSearch/**
+      - ci/semantic/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+
+jobs:
+  benchmark:
+    if: github.event.repository.private == false
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Verify the fixture catalog and model inputs
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          catalog = Path("ci/semantic/catalog")
+          for fixture in json.loads((catalog / "catalog.json").read_text()):
+              actual = hashlib.sha256((catalog / fixture["file"]).read_bytes()).hexdigest()
+              if actual != fixture["sha256"]:
+                  raise ValueError("Unexpected fixture digest: " + fixture["file"])
+          PY
+          python3 ci/semantic/fetch-model.py "$RUNNER_TEMP/mobileclip-inputs"
+
+      - name: Compile Swift and the Core ML encoders
+        shell: bash
+        run: |
+          xcodebuild -version
+          inputs="$RUNNER_TEMP/mobileclip-inputs"
+          compiled="$RUNNER_TEMP/mobileclip-compiled"
+          mkdir -p "$compiled"
+          xcrun swiftc -swift-version 6 -O App/LocalSemanticSearch/*.swift ci/semantic/main.swift \
+            -o "$RUNNER_TEMP/semantic-benchmark"
+          for kind in image text; do
+            xcrun coremlcompiler compile "$inputs/mobileclip_s2_${kind}.mlpackage" "$compiled"
+          done
+          cp "$inputs/merges.txt" "$inputs/vocab.json" "$compiled/"
+
+      - name: Measure English and French retrieval
+        shell: bash
+        run: |
+          report="$RUNNER_TEMP/semantic-report.md"
+          "$RUNNER_TEMP/semantic-benchmark" "$RUNNER_TEMP/mobileclip-compiled" ci/semantic/catalog \
+            | tee "$report"
+          cat "$report" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload benchmark report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: mobileclip-semantic-report
+          path: ${{ runner.temp }}/semantic-report.md
+          if-no-files-found: ignore
+          retention-days: 14
