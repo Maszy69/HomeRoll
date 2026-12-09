@@ -1,0 +1,146 @@
+name: HomeRoll Reference IPA
+
+on:
+  push:
+    branches: [homeroll-ai]
+    paths:
+      - .github/workflows/reference-ipa.yml
+      - ci/verify-reference-ipa.py
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a GitHub prerelease after validation
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  UPSTREAM_COMMIT: cb2f4d6383e0ac95e0fb98282b251acf5325fcdf
+  DEVELOPER_DIR: /Applications/Xcode_26.4.1.app/Contents/Developer
+  XCODEGEN_VERSION: "2.49.0"
+  XCODEGEN_SHA256: ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53
+
+jobs:
+  build:
+    if: github.event.repository.private == false
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - name: Check out the workflow revision
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Check out HomeRoll v1.0.35
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          repository: silentprovider423/HomeRoll
+          ref: ${{ env.UPSTREAM_COMMIT }}
+          path: upstream-build
+          persist-credentials: false
+
+      - name: Select Xcode and install verified XcodeGen
+        shell: bash
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          archive="$RUNNER_TEMP/xcodegen.zip"
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip" \
+            --output "$archive"
+          echo "$XCODEGEN_SHA256  $archive" | shasum -a 256 -c -
+          unzip -q "$archive" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+
+      - name: Build with the upstream packaging script
+        shell: bash
+        run: |
+          test "$(git -C upstream-build rev-parse HEAD)" = "$UPSTREAM_COMMIT"
+          mkdir -p "$RUNNER_TEMP/reference-artifact"
+          # The upstream script checks the payload for build-machine user paths.
+          build_dir="$(mktemp -d /tmp/homeroll-reference.XXXXXX)"
+          trap 'rm -rf "$build_dir"' EXIT
+          source="$RUNNER_TEMP/reference-artifact/HomeRoll-v1.0.35-source.tar.gz"
+          git -C upstream-build archive --format=tar.gz --output="$source" HEAD
+          tar -xzf "$source" -C "$build_dir"
+          if ! bash "$build_dir/build-ipa.sh"; then
+            if [[ -f "$build_dir/build-ipa.log" ]]; then
+              cp "$build_dir/build-ipa.log" "$RUNNER_TEMP/"
+            fi
+            exit 1
+          fi
+          cp "$build_dir/build-ipa/HomeRoll.ipa" "$RUNNER_TEMP/reference-artifact/"
+
+      - name: Verify the device IPA and record its provenance
+        shell: bash
+        run: |
+          artifact="$RUNNER_TEMP/reference-artifact"
+          python3 ci/verify-reference-ipa.py "$artifact/HomeRoll.ipa"
+          unpacked="$(mktemp -d "$RUNNER_TEMP/reference-payload.XXXXXX")"
+          trap 'rm -rf "$unpacked"' EXIT
+          unzip -q "$artifact/HomeRoll.ipa" -d "$unpacked"
+          app="$unpacked/Payload/HomeRoll.app"
+          codesign --verify --deep --strict "$app"
+          for bundle in "$app" "$app/PlugIns/FotosShare.appex" "$app/PlugIns/FotosWidget.appex"; do
+            codesign -dv "$bundle" 2>&1 | grep -Fx 'Signature=adhoc'
+            codesign -d --entitlements :- "$bundle" > "$unpacked/entitlements.plist"
+            group="$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.application-groups:0' "$unpacked/entitlements.plist")"
+            test "$group" = group.org.homeroll.app
+            executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$bundle/Info.plist")"
+            xcrun lipo -verify_arch arm64 "$bundle/$executable"
+          done
+          cd "$artifact"
+          shasum -a 256 HomeRoll.ipa > HomeRoll.ipa.sha256
+          {
+            printf 'upstream-commit=%s\nworkflow-commit=%s\n' "$UPSTREAM_COMMIT" "$GITHUB_SHA"
+            xcodebuild -version
+            xcodegen --version
+          } > build-info.txt
+          cat build-info.txt HomeRoll.ipa.sha256 >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the reference IPA
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: HomeRoll-reference-ipa
+          path: ${{ runner.temp }}/reference-artifact/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Xcode log on build failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: HomeRoll-build-log
+          path: ${{ runner.temp }}/build-ipa.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  prerelease:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Download the verified artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: HomeRoll-reference-ipa
+          path: release-files
+
+      - name: Publish the reference prerelease
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        working-directory: release-files
+        run: |
+          sha256sum --check HomeRoll.ipa.sha256
+          gh release create "reference-v1.0.35-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
+            --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "HomeRoll v1.0.35 reference build" \
+            --notes "Unmodified upstream build for SideStore. Corresponding GPL-3.0 source and build script: https://github.com/silentprovider423/HomeRoll/tree/$UPSTREAM_COMMIT" \
+            HomeRoll.ipa HomeRoll.ipa.sha256 HomeRoll-v1.0.35-source.tar.gz build-info.txt
