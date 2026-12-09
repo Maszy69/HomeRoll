@@ -10,7 +10,7 @@ struct TestQuery {
     let label: String
     let english: String
     let french: String
-    let minimumEnglishHits: Int
+    let minimumHits: Int
 }
 
 enum BenchmarkError: Error {
@@ -48,11 +48,11 @@ func benchmark() throws {
     let fixtureDir = URL(fileURLWithPath: CommandLine.arguments[2], isDirectory: true)
     let catalog = try JSONDecoder().decode([TestImage].self, from: Data(contentsOf: fixtureDir.appendingPathComponent("catalog.json")))
     let queries = [
-        TestQuery(label: "food", english: "food", french: "nourriture", minimumEnglishHits: 2),
-        TestQuery(label: "pizza", english: "pizza", french: "pizza", minimumEnglishHits: 1),
-        TestQuery(label: "red-car", english: "red car", french: "voiture rouge", minimumEnglishHits: 2),
-        TestQuery(label: "sunset", english: "sunset", french: "coucher de soleil", minimumEnglishHits: 1),
-        TestQuery(label: "snow", english: "snowy landscape", french: "paysage enneigé", minimumEnglishHits: 1)
+        TestQuery(label: "food", english: "food", french: "nourriture", minimumHits: 2),
+        TestQuery(label: "pizza", english: "pizza", french: "pizza", minimumHits: 1),
+        TestQuery(label: "red-car", english: "red car", french: "voiture rouge", minimumHits: 2),
+        TestQuery(label: "sunset", english: "sunset", french: "coucher de soleil", minimumHits: 1),
+        TestQuery(label: "snow", english: "snowy landscape", french: "paysage enneigé", minimumHits: 1)
     ]
     guard Set(catalog.map(\.id)).count == catalog.count,
           queries.allSatisfy({ query in catalog.contains { $0.labels.contains(query.label) } }),
@@ -102,11 +102,11 @@ func benchmark() throws {
             let recall = Double(top5Hits) / Double(relevantCount)
             let ids = top3.map { $0.image.id }.joined(separator: ", ")
             print("| \(language) | \(text) | \(hits) | \(String(format: "%.0f%%", recall * 100)) | \(ids) | \(String(format: "%.1f", queryMS)) |")
-            if language == "EN", hits < query.minimumEnglishHits { passed = false }
+            if hits < query.minimumHits { passed = false }
         }
     }
     print()
-    print(passed ? "English Top 3 targets passed." : "At least one English Top 3 target failed.")
+    print(passed ? "English and French Top 3 targets passed." : "At least one Top 3 target failed.")
     if !passed { throw BenchmarkError.rankingRegression }
 }
 

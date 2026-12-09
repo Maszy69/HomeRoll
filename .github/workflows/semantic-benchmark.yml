@@ -47,6 +47,9 @@ jobs:
           inputs="$RUNNER_TEMP/mobileclip-inputs"
           compiled="$RUNNER_TEMP/mobileclip-compiled"
           mkdir -p "$compiled"
+          ios_sdk="$(xcrun --sdk iphoneos --show-sdk-path)"
+          xcrun swiftc -swift-version 6 -target arm64-apple-ios26.0 -sdk "$ios_sdk" \
+            -typecheck App/LocalSemanticSearch/*.swift
           xcrun swiftc -swift-version 6 -O App/LocalSemanticSearch/*.swift ci/semantic/main.swift \
             -o "$RUNNER_TEMP/semantic-benchmark"
           for kind in image text; do
