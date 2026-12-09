@@ -89,7 +89,7 @@ jobs:
             group="$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.application-groups:0' "$unpacked/entitlements.plist")"
             test "$group" = group.org.homeroll.app
             executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$bundle/Info.plist")"
-            xcrun lipo -verify_arch arm64 "$bundle/$executable"
+            xcrun lipo "$bundle/$executable" -verify_arch arm64
           done
           cd "$artifact"
           shasum -a 256 HomeRoll.ipa > HomeRoll.ipa.sha256
