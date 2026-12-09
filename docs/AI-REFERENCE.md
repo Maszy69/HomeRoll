@@ -22,7 +22,9 @@ Le workflow [HomeRoll Reference IPA](../.github/workflows/reference-ipa.yml) com
 
 - IPA officiel téléchargé et contrôlé par rapport au digest publié par GitHub. Taille de 3 214 174 octets, SHA-256 `6a3015994e3218eea068cb7bf363947839ea10967a101467fdb589475927ef2c`. Archive et métadonnées des trois bundles vérifiées par [le script CI](../ci/verify-reference-ipa.py).
 - Workflow vérifié avec `actionlint` sur Linux. GitHub Actions a compilé HomeRoll avec Xcode 26.3 (17C529) et XcodeGen 2.49.0. Les contrôles macOS ont validé les signatures ad hoc, le groupe partagé et l’architecture arm64 de l’app et de ses deux extensions. [Exécution réussie](https://github.com/Maszy69/HomeRoll/actions/runs/48350165927)
-- L’IPA généré pèse 3 214 183 octets. L’empreinte `5ab60ca986d2a80f5e0b6c894f02882576cdd259d30b4acc5c0f8e37734a11ba` a été recalculée après téléchargement. Le commit des sources archivées correspond au tag de référence. L’installation SideStore, la connexion Immich et le fonctionnement des extensions sur iPhone restent à tester. [Artefact GitHub Actions](https://github.com/Maszy69/HomeRoll/actions/runs/48350165927/artifacts/16306349745)
+- L’IPA généré pèse 3 214 183 octets. L’empreinte `5ab60ca986d2a80f5e0b6c894f02882576cdd259d30b4acc5c0f8e37734a11ba` a été recalculée après téléchargement. Le commit des sources archivées correspond au tag de référence. [Artefact GitHub Actions](https://github.com/Maszy69/HomeRoll/actions/runs/48350165927/artifacts/16306349745)
+
+Le 9 décembre 2026, l’utilisateur a confirmé sur son iPhone l’installation de HomeRoll et la connexion à Immich. L’ouverture d’un aperçu, la réouverture de l’app et le fonctionnement des extensions sur l’iPhone restent à confirmer.
 
 Pour signaler un problème, indiquer l’origine de l’IPA, les versions d’iOS et de SideStore, l’étape atteinte et le code d’erreur. Retirer des captures les URL Immich, e-mails, identifiants et photos. Ne jamais transmettre de jeton ni de fichier de jumelage.
 
