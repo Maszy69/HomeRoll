@@ -1,0 +1,45 @@
+{
+  "id": "mobileclip-s2-3e0a7bfb9fe83da8a3efaa3fd8f7df24214bb947-3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268-preprocess-v1",
+  "files": [
+    {
+      "path": "mobileclip_s2_image.mlpackage/Manifest.json",
+      "url": "https://huggingface.co/apple/coreml-mobileclip/resolve/3e0a7bfb9fe83da8a3efaa3fd8f7df24214bb947/mobileclip_s2_image.mlpackage/Manifest.json",
+      "sha256": "6a1a3f93b8dca6c237dbb5dc7b19bb3c987042d14860288304986c099d8796b6"
+    },
+    {
+      "path": "mobileclip_s2_image.mlpackage/Data/com.apple.CoreML/model.mlmodel",
+      "url": "https://huggingface.co/apple/coreml-mobileclip/resolve/3e0a7bfb9fe83da8a3efaa3fd8f7df24214bb947/mobileclip_s2_image.mlpackage/Data/com.apple.CoreML/model.mlmodel",
+      "sha256": "2aeb3359f6cde65e9f9248ec2a742e9939bd4bbf48c2f55fcd255b4504d96a1b"
+    },
+    {
+      "path": "mobileclip_s2_image.mlpackage/Data/com.apple.CoreML/weights/weight.bin",
+      "url": "https://huggingface.co/apple/coreml-mobileclip/resolve/3e0a7bfb9fe83da8a3efaa3fd8f7df24214bb947/mobileclip_s2_image.mlpackage/Data/com.apple.CoreML/weights/weight.bin",
+      "sha256": "6cbc7fb06b6072c1cae9c4496d67e0e6217adbf726dfeb82e44d4efe87c34c00"
+    },
+    {
+      "path": "mobileclip_s2_text.mlpackage/Manifest.json",
+      "url": "https://huggingface.co/apple/coreml-mobileclip/resolve/3e0a7bfb9fe83da8a3efaa3fd8f7df24214bb947/mobileclip_s2_text.mlpackage/Manifest.json",
+      "sha256": "ea6a189d82fee2ee36eadb99022cda66a7f6b50a4bf9cc1d9541c7ea3b4242a0"
+    },
+    {
+      "path": "mobileclip_s2_text.mlpackage/Data/com.apple.CoreML/model.mlmodel",
+      "url": "https://huggingface.co/apple/coreml-mobileclip/resolve/3e0a7bfb9fe83da8a3efaa3fd8f7df24214bb947/mobileclip_s2_text.mlpackage/Data/com.apple.CoreML/model.mlmodel",
+      "sha256": "b8651b6d030bae419a9548b41c8fae11f96b59cfa21b6e532a4c4434522b4b80"
+    },
+    {
+      "path": "mobileclip_s2_text.mlpackage/Data/com.apple.CoreML/weights/weight.bin",
+      "url": "https://huggingface.co/apple/coreml-mobileclip/resolve/3e0a7bfb9fe83da8a3efaa3fd8f7df24214bb947/mobileclip_s2_text.mlpackage/Data/com.apple.CoreML/weights/weight.bin",
+      "sha256": "8e8d5454f104b6cbb58d98bf11e038ff1f1943599efea111260a832f094cd0ce"
+    },
+    {
+      "path": "merges.txt",
+      "url": "https://huggingface.co/openai/clip-vit-base-patch32/resolve/3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268/merges.txt",
+      "sha256": "f526393189112391ce6f9795d4695f704121ce452c3aad1f5335cc41337eba85"
+    },
+    {
+      "path": "vocab.json",
+      "url": "https://huggingface.co/openai/clip-vit-base-patch32/resolve/3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268/vocab.json",
+      "sha256": "5047b556ce86ccaf6aa22b3ffccfc52d391ea4accdab9c2f2407da5b742d4363"
+    }
+  ]
+}

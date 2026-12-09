@@ -858,6 +858,15 @@ final class ImmichClient: NSObject, URLSessionDelegate, @unchecked Sendable {
         return d
     }
 
+    // The local index uses a session snapshot. Never re-read the mutable token after awaiting.
+    func semanticRead(_ request: URLRequest) async throws -> Data {
+        let (data, response) = try await session.data(for: request, delegate: SemanticNoRedirects())
+        guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+            throw APIError.http((response as? HTTPURLResponse)?.statusCode ?? 0, "Preview")
+        }
+        return data
+    }
+
     // MARK: TLS – Heimnetz-CA als zusätzlicher Anker
 
     func urlSession(_ session: URLSession, didReceive challenge: URLAuthenticationChallenge) async
@@ -872,6 +881,11 @@ final class ImmichClient: NSObject, URLSessionDelegate, @unchecked Sendable {
         }
         return (.cancelAuthenticationChallenge, nil)
     }
+}
+
+private final class SemanticNoRedirects: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest) async -> URLRequest? { nil }
 }
 
 extension Notification.Name {

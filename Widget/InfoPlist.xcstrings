@@ -8,19 +8,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "HomeRoll"
+            "value" : "HomeRoll AI"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "HomeRoll"
+            "value" : "HomeRoll AI"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "HomeRoll"
+            "value" : "HomeRoll AI"
           }
         }
       }
@@ -38,13 +38,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "HomeRoll Widget"
+            "value" : "HomeRoll AI Widget"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Виджет HomeRoll"
+            "value" : "Виджет HomeRoll AI"
           }
         }
       }

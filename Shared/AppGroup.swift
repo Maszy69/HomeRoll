@@ -4,7 +4,7 @@ import Foundation
 /// SideStore/AltStore hängen beim Installieren die Team-ID an die Gruppe an und schreiben die echte ID
 /// in die Info.plist (Schlüssel „ALTAppGroups“) – im Simulator gilt der Name aus den Berechtigungen.
 enum AppGroup {
-    static let base = "group.org.homeroll.app"
+    static let base = "group.org.homeroll.ai"
     static let id: String = {
         let info = Bundle.main.infoDictionary ?? [:]
         // AltStore-Quelltext: Bundle.Info.appGroups = "ALTAppGroups" (geprüft 05.11.2026); zur Sicherheit jeden

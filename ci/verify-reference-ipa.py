@@ -11,7 +11,7 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def verify_ipa(path):
+def verify_ipa(path, ai=False):
     with ZipFile(path) as archive:
         corrupt_entry = archive.testzip()
         require(corrupt_entry is None, f"Corrupt ZIP entry: {corrupt_entry}")
@@ -29,17 +29,20 @@ def verify_ipa(path):
                     f"Unexpected model in the reference IPA: {name}")
 
         app = "Payload/HomeRoll.app"
+        identifier_prefix = "org.homeroll.ai" if ai else "org.homeroll.app"
+        build = "37" if ai else "36"
         bundles = {
-            app: ("org.homeroll.app", "APPL"),
-            f"{app}/PlugIns/FotosShare.appex": ("org.homeroll.app.share", "XPC!"),
-            f"{app}/PlugIns/FotosWidget.appex": ("org.homeroll.app.widget", "XPC!"),
+            app: (identifier_prefix, "APPL"),
+            f"{app}/PlugIns/FotosShare.appex": (f"{identifier_prefix}.share", "XPC!"),
+            f"{app}/PlugIns/FotosWidget.appex": (f"{identifier_prefix}.widget", "XPC!"),
         }
+        require(not ai or f"{app}/SemanticModel.json" in entries, "Missing pinned model manifest")
         for bundle, (identifier, package_type) in bundles.items():
             info = plistlib.loads(archive.read(f"{bundle}/Info.plist"))
             require(info.get("CFBundleIdentifier") == identifier, f"Wrong identifier: {bundle}")
             require(info.get("CFBundlePackageType") == package_type, f"Wrong package type: {bundle}")
             require(info.get("CFBundleShortVersionString") == "1.0.35", f"Wrong version: {bundle}")
-            require(info.get("CFBundleVersion") == "36", f"Wrong build number: {bundle}")
+            require(info.get("CFBundleVersion") == build, f"Wrong build number: {bundle}")
             require(info.get("MinimumOSVersion") == "26.0", f"Wrong minimum iOS: {bundle}")
             require(info.get("CFBundleSupportedPlatforms") == ["iPhoneOS"],
                     f"Expected an iPhoneOS bundle: {bundle}")
@@ -50,7 +53,8 @@ def verify_ipa(path):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--ai", action="store_true")
     parser.add_argument("ipa")
     args = parser.parse_args()
-    verify_ipa(args.ipa)
-    print("HomeRoll v1.0.35 archive layout and bundle metadata verified.")
+    verify_ipa(args.ipa, ai=args.ai)
+    print("HomeRoll archive layout and bundle metadata verified.")

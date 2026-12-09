@@ -1,0 +1,103 @@
+name: HomeRoll AI Preview IPA
+
+on:
+  push:
+    branches: [homeroll-ai]
+    paths:
+      - .github/workflows/ai-preview-ipa.yml
+      - App/**
+      - Resources/**
+      - Share/**
+      - Shared/**
+      - Widget/**
+      - project.yml
+      - build-ipa.sh
+      - ci/verify-reference-ipa.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+  XCODEGEN_VERSION: "2.49.0"
+  XCODEGEN_SHA256: ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53
+
+jobs:
+  build:
+    if: github.event.repository.private == false
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Select Xcode and install verified XcodeGen
+        shell: bash
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          archive="$RUNNER_TEMP/xcodegen.zip"
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip" \
+            --output "$archive"
+          echo "$XCODEGEN_SHA256  $archive" | shasum -a 256 -c -
+          unzip -q "$archive" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+
+      - name: Build and verify the device IPA
+        shell: bash
+        run: |
+          artifact="$RUNNER_TEMP/ai-artifact"
+          mkdir -p "$artifact"
+          build_dir="$(mktemp -d /tmp/homeroll-ai.XXXXXX)"
+          trap 'rm -rf "$build_dir"' EXIT
+          source="$artifact/HomeRoll-AI-source.tar.gz"
+          git archive --format=tar.gz --output="$source" HEAD
+          tar -xzf "$source" -C "$build_dir"
+          if ! bash "$build_dir/build-ipa.sh"; then
+            if [[ -f "$build_dir/build-ipa.log" ]]; then
+              cp "$build_dir/build-ipa.log" "$RUNNER_TEMP/"
+            fi
+            exit 1
+          fi
+          ipa="$artifact/HomeRoll-AI.ipa"
+          cp "$build_dir/build-ipa/HomeRoll.ipa" "$ipa"
+          python3 ci/verify-reference-ipa.py --ai "$ipa"
+          unzip -q "$ipa" -d "$build_dir/check"
+          app="$build_dir/check/Payload/HomeRoll.app"
+          codesign --verify --deep --strict "$app"
+          for bundle in "$app" "$app/PlugIns/FotosShare.appex" "$app/PlugIns/FotosWidget.appex"; do
+            codesign -dv "$bundle" 2>&1 | grep -Fx 'Signature=adhoc'
+            codesign -d --entitlements :- "$bundle" > "$build_dir/entitlements.plist"
+            group="$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.application-groups:0' "$build_dir/entitlements.plist")"
+            test "$group" = group.org.homeroll.ai
+            executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$bundle/Info.plist")"
+            xcrun lipo "$bundle/$executable" -verify_arch arm64
+          done
+          cd "$artifact"
+          shasum -a 256 HomeRoll-AI.ipa | tee HomeRoll-AI.ipa.sha256
+          {
+            printf 'source-commit=%s\n' "$GITHUB_SHA"
+            xcodebuild -version
+            xcodegen --version
+          } > build-info.txt
+          cat build-info.txt HomeRoll-AI.ipa.sha256 >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the preview IPA
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: HomeRoll-AI-preview
+          path: ${{ runner.temp }}/ai-artifact/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Xcode log on build failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: HomeRoll-AI-build-log
+          path: ${{ runner.temp }}/build-ipa.log
+          if-no-files-found: ignore
+          retention-days: 7

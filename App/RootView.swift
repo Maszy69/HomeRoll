@@ -90,14 +90,14 @@ struct RootView: View {
                 .presentationBackground(.clear)
         }
         .fullScreenCover(isPresented: $app.showSearch) { SearchView() }
-        // Tippen aufs Widget: homeroll://memory/<id> bzw. homeroll://asset/<id>
+        // Tippen aufs Widget: homeroll-ai://memory/<id> bzw. homeroll-ai://asset/<id>
         .onOpenURL { open($0) }
         .onReceive(NotificationCenter.default.publisher(for: .openFotosURL)) { n in if let u = n.object as? URL { open(u) } }
         .fullScreenCover(item: $app.memory) { MemoryPlayer(memory: $0).preferredColorScheme(.dark) }
     }
 
     private func open(_ url: URL) {
-            guard url.scheme == "homeroll", let id = url.pathComponents.dropFirst().first else { return }
+            guard url.scheme == "homeroll-ai", let id = url.pathComponents.dropFirst().first else { return }
             app.viewer = nil; app.showSearch = false
             if url.host == "album" || url.host == "person" {
                 let name = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "name" }?.value ?? ""

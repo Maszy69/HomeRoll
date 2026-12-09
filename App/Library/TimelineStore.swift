@@ -354,6 +354,9 @@ final class TimelineStore {
     }
 
     func remove(_ id: String) {
+        if let source = SemanticImmichSource() {
+            Task { await SemanticLibrary.shared.remove(id, source: source) }
+        }
         for (k, d) in data where d.assets?.contains(where: { $0.id == id }) == true {
             d.set(d.assets!.filter { $0.id != id }); forget(k)
         }

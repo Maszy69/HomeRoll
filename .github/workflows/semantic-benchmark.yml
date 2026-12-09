@@ -6,6 +6,7 @@ on:
     paths:
       - .github/workflows/semantic-benchmark.yml
       - App/LocalSemanticSearch/**
+      - Resources/SemanticModel.json
       - ci/semantic/**
   workflow_dispatch:
 
@@ -48,9 +49,15 @@ jobs:
           compiled="$RUNNER_TEMP/mobileclip-compiled"
           mkdir -p "$compiled"
           ios_sdk="$(xcrun --sdk iphoneos --show-sdk-path)"
+          sources=(
+            App/LocalSemanticSearch/CLIPTokenizer.swift
+            App/LocalSemanticSearch/MobileCLIPS2.swift
+            App/LocalSemanticSearch/SemanticIndex.swift
+            App/LocalSemanticSearch/SemanticModels.swift
+          )
           xcrun swiftc -swift-version 6 -target arm64-apple-ios26.0 -sdk "$ios_sdk" \
-            -typecheck App/LocalSemanticSearch/*.swift
-          xcrun swiftc -swift-version 6 -O App/LocalSemanticSearch/*.swift ci/semantic/main.swift \
+            -typecheck "${sources[@]}"
+          xcrun swiftc -swift-version 6 -O "${sources[@]}" ci/semantic/main.swift ci/semantic/IndexChecks.swift -lsqlite3 \
             -o "$RUNNER_TEMP/semantic-benchmark"
           for kind in image text; do
             xcrun coremlcompiler compile "$inputs/mobileclip_s2_${kind}.mlpackage" "$compiled"

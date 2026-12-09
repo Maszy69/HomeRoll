@@ -9,7 +9,7 @@ import UIKit
 ///   `BackupEngine.adopt(…)` (die Angaben dazu stehen in `taskDescription`).
 final class BackgroundUploader: NSObject, URLSessionDataDelegate, @unchecked Sendable {
     static let shared = BackgroundUploader()
-    static let sessionID = "org.homeroll.app.backup-upload"
+    static let sessionID = "org.homeroll.ai.backup-upload"
 
     /// Was zu einem Upload gehört, falls die App das Ende nicht mehr selbst erlebt.
     struct Meta: Codable {

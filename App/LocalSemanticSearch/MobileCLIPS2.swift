@@ -44,7 +44,11 @@ struct MobileCLIPS2 {
     }
 
     func encodeImage(at url: URL) throws -> SemanticVector {
-        let buffer = try Self.imageBuffer(at: url)
+        try encodeImage(Data(contentsOf: url))
+    }
+
+    func encodeImage(_ data: Data) throws -> SemanticVector {
+        let buffer = try Self.imageBuffer(data)
         return try Self.predict(imageModel, name: "image", value: MLFeatureValue(pixelBuffer: buffer))
     }
 
@@ -56,13 +60,13 @@ struct MobileCLIPS2 {
         return try SemanticVector((0..<output.count).map { output[$0].floatValue })
     }
 
-    private static func imageBuffer(at url: URL) throws -> CVPixelBuffer {
+    private static func imageBuffer(_ data: Data) throws -> CVPixelBuffer {
         let options = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceThumbnailMaxPixelSize: 1024
         ] as CFDictionary
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
               let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options) else {
             throw EmbeddingError.invalidImage
         }

@@ -4,13 +4,13 @@
 <dict>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
-		<string>org.homeroll.app.backup</string>
-		<string>org.homeroll.app.refresh</string>
+		<string>org.homeroll.ai.backup</string>
+		<string>org.homeroll.ai.refresh</string>
 	</array>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>HomeRoll</string>
+	<string>HomeRoll AI</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -33,10 +33,10 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>org.homeroll.app</string>
+			<string>org.homeroll.ai</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>homeroll</string>
+				<string>homeroll-ai</string>
 			</array>
 		</dict>
 	</array>

@@ -111,6 +111,7 @@ func benchmark() throws {
 }
 
 do {
+    try await checkPersistentIndex()
     try benchmark()
 } catch {
     FileHandle.standardError.write(Data("Benchmark failed: \(error)\n".utf8))

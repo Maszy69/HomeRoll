@@ -50,6 +50,13 @@ struct SettingsView: View {
                 } footer: {
                     Text(String(localized: "„Automatisch“ folgt der Einstellung deines iPhones und wechselt mit ihr zwischen Hell und Dunkel. Hell und Dunkel gelten dauerhaft, egal was das iPhone vorgibt.", table: "Theme"))
                 }
+                Section {
+                    NavigationLink {
+                        LocalSemanticPreview()
+                    } label: {
+                        Label("IA locale", systemImage: "sparkle.magnifyingglass")
+                    }
+                }
             }
             .navigationTitle(String(localized: "Einstellungen", table: "Theme"))
             .navigationBarTitleDisplayMode(.inline)

@@ -32,8 +32,9 @@ struct FotosApp: App {
             .appTheme(app.theme)
             .onReceive(NotificationCenter.default.publisher(for: .sessionExpired)) { _ in
                 app.loggedIn = false
+                Task { await SemanticLibrary.shared.disconnect() }
             }
-            // Tippen auf einen Treffer in der iPhone-Suche → wie ein homeroll://-Link
+            // Tippen auf einen Treffer in der iPhone-Suche → wie ein homeroll-ai://-Link
             .onContinueUserActivity(CSSearchableItemActionType) { act in
                 if let s = act.userInfo?[CSSearchableItemActivityIdentifier] as? String, let url = URL(string: s) {
                     NotificationCenter.default.post(name: .openFotosURL, object: url)
@@ -95,6 +96,7 @@ final class AppModel {
     /// Abmelden (Konto-Menü, oder „Server nicht erreichbar“ in der Mediathek → anderen Server wählen)
     func signOut(_ timeline: TimelineStore) {
         ImmichClient.shared.logout(); timeline.clearCache(); MemoryCenter.shared.reset(); SpotlightIndex.clear(); LocalCopy.reset()
+        Task { await SemanticLibrary.shared.disconnect() }
         // alles vom Konto vom Gerät löschen: Offline-Vorschauen, Bild-Speicher, Widget-Bilder (GitHub-Issue #8)
         OfflineSync.shared.stop(); OfflineStore.shared.clear(); ImageCache.shared.purge()
         if let w = WidgetSnapshot.folder { try? FileManager.default.removeItem(at: w) }
