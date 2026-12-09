@@ -30,7 +30,7 @@ jobs:
   simulator:
     if: github.event.repository.private == false
     runs-on: macos-26-intel
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -39,7 +39,21 @@ jobs:
       - name: Select Xcode and install verified XcodeGen
         run: bash ci/install-xcodegen.sh
 
+      - name: Download verified models for the fixture
+        run: python3 ci/semantic/fetch-model.py "$RUNNER_TEMP/immich-integration-models"
+
+      - name: Compile the app and its simulator tests
+        timeout-minutes: 23
+        run: |
+          xcodegen generate -q
+          xcodebuild build-for-testing -project HomeRoll.xcodeproj -scheme SemanticImmichIntegration \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/immich-integration-build" \
+            ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO -quiet \
+            2>&1 | tee "$RUNNER_TEMP/immich-compile.log"
+        shell: bash
+
       - name: Index and search a fixture Immich library on iOS
+        timeout-minutes: 8
         run: bash ci/ios-integration/run.sh
 
       - name: Upload simulator logs on failure
@@ -49,6 +63,7 @@ jobs:
           name: HomeRoll-AI-simulator-log
           path: |
             ${{ runner.temp }}/immich-fixture.log
+            ${{ runner.temp }}/immich-compile.log
             ${{ runner.temp }}/immich-xcodebuild.log
           if-no-files-found: ignore
           retention-days: 7
