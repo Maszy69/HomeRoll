@@ -88,14 +88,19 @@ func benchmark() throws {
         for (language, text) in [("EN", query.english), ("FR", query.french)] {
             let queryStart = ContinuousClock.now
             let embedding = try machine.encodeText(text)
-            let ranked = index.map { ($0.0, embedding.similarity(to: $0.1)) }.sorted {
-                $0.1 == $1.1 ? $0.0.id < $1.0.id : $0.1 > $1.1
+            let scored: [(image: TestImage, similarity: Float)] = index.map { entry in
+                (entry.0, embedding.similarity(to: entry.1))
+            }
+            let ranked = scored.sorted { left, right in
+                if left.similarity == right.similarity { return left.image.id < right.image.id }
+                return left.similarity > right.similarity
             }
             let queryMS = milliseconds(since: queryStart)
             let top3 = ranked.prefix(3)
-            let hits = top3.filter { $0.0.labels.contains(query.label) }.count
-            let recall = Double(ranked.prefix(5).filter { $0.0.labels.contains(query.label) }.count) / Double(relevantCount)
-            let ids = top3.map { $0.0.id }.joined(separator: ", ")
+            let hits = top3.filter { $0.image.labels.contains(query.label) }.count
+            let top5Hits = ranked.prefix(5).filter { $0.image.labels.contains(query.label) }.count
+            let recall = Double(top5Hits) / Double(relevantCount)
+            let ids = top3.map { $0.image.id }.joined(separator: ", ")
             print("| \(language) | \(text) | \(hits) | \(String(format: "%.0f%%", recall * 100)) | \(ids) | \(String(format: "%.1f", queryMS)) |")
             if language == "EN", hits < query.minimumEnglishHits { passed = false }
         }
