@@ -29,7 +29,7 @@ env:
 jobs:
   simulator:
     if: github.event.repository.private == false
-    runs-on: macos-15-intel
+    runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -56,7 +56,7 @@ jobs:
   build:
     if: github.event.repository.private == false
     needs: simulator
-    runs-on: macos-15-intel
+    runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
