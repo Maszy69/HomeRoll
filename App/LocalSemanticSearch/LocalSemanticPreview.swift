@@ -62,6 +62,14 @@ struct LocalSemanticPreview: View {
                         Text("\(progress.failedPreviews) aperçus indisponibles lors du dernier passage")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
+                    if progress.incompleteMonths > 0 {
+                        Text("\(progress.incompleteMonths) mois partiels. Les entrées absentes ont été conservées.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                    if progress.unreadableMonths > 0 {
+                        Text("\(progress.unreadableMonths) mois ignorés en raison d’une réponse Immich illisible.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
                 }
                 if intent == .index {
                     Button("Mettre en pause") { intent = nil }
@@ -157,9 +165,7 @@ struct LocalSemanticPreview: View {
             }
         } catch {
             if !Task.isCancelled {
-                message = key.intent == .install
-                    ? "Impossible de préparer le modèle. Réessaie depuis le Wi‑Fi."
-                    : "Impossible de terminer l’accès à l’index. La progression enregistrée est conservée."
+                message = Self.failureMessage(error, installing: key.intent == .install)
                 intent = nil
             }
         }
@@ -177,7 +183,7 @@ struct LocalSemanticPreview: View {
             results = found
             searched = true
         } catch {
-            if !Task.isCancelled { message = "La recherche locale n’a pas pu lire l’index." }
+            if !Task.isCancelled { message = Self.failureMessage(error) }
         }
     }
 
@@ -196,5 +202,27 @@ struct LocalSemanticPreview: View {
     private static var canRun: Bool {
         let process = ProcessInfo.processInfo
         return !process.isLowPowerModeEnabled && process.thermalState != .serious && process.thermalState != .critical
+    }
+
+    private static func failureMessage(_ error: Error, installing: Bool = false) -> String {
+        switch error {
+        case SemanticImmichSource.SourceError.http(let stage, let status):
+            "\(stage.title) impossible (HTTP \(status))."
+        case SemanticImmichSource.SourceError.invalidAccount, SemanticLibrary.AccessError.unverified:
+            "La session Immich n’a pas pu être vérifiée."
+        case SemanticImmichSource.SourceError.invalidInventory:
+            "La liste des mois envoyée par Immich est illisible."
+        case SemanticIndex.StorageError.sqlite(let code):
+            "L’index local est inaccessible (SQLite \(code))."
+        case SemanticLibrary.AccessError.model, MobileCLIPS2.EmbeddingError.invalidOutput:
+            "Core ML n’a pas pu charger ou exécuter le modèle local."
+        case SemanticModels.ModelError.checksum:
+            "Le fichier reçu ne correspond pas à l’empreinte du modèle Apple."
+        case let connection as URLError:
+            installing ? "Téléchargement du modèle interrompu (réseau \(connection.errorCode))."
+                : "Connexion Immich interrompue (réseau \(connection.errorCode))."
+        default:
+            installing ? "Core ML n’a pas pu préparer le modèle local." : "L’indexation a été interrompue."
+        }
     }
 }

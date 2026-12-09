@@ -72,7 +72,7 @@ actor SemanticIndex {
     }
 
     // Remove deleted and superseded embeddings before scheduling inference for the new revisions.
-    func reconcile(bucket: String, revisions: [String: String]) throws -> Set<String> {
+    func reconcile(bucket: String, revisions: [String: String], isComplete: Bool = true) throws -> Set<String> {
         let indexed = try sql.prepare("SELECT id, revision FROM embeddings WHERE bucket = ?") { query in
             try query.bind(bucket, at: 1)
             var entries: [(id: String, revision: String)] = []
@@ -83,9 +83,10 @@ actor SemanticIndex {
         try sql.transaction {
             for entry in indexed {
                 try Task.checkCancellation()
-                if revisions[entry.id] == entry.revision {
+                let revision = revisions[entry.id]
+                if revision == entry.revision {
                     current.insert(entry.id)
-                } else {
+                } else if revision != nil || isComplete {
                     try sql.prepare("DELETE FROM embeddings WHERE id = ?") { query in
                         try query.bind(entry.id, at: 1)
                         _ = try query.next()

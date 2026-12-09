@@ -17,12 +17,16 @@ struct SemanticModels: Sendable {
         }
     }
 
-    init(root: URL) throws {
-        guard let manifestURL = Bundle.main.url(forResource: "SemanticModel", withExtension: "json") else {
-            throw ModelError.manifest
+    init(root: URL, manifest: Manifest? = nil) throws {
+        if let manifest {
+            self.manifest = manifest
+        } else {
+            guard let manifestURL = Bundle.main.url(forResource: "SemanticModel", withExtension: "json") else {
+                throw ModelError.manifest
+            }
+            self.manifest = try JSONDecoder().decode(Manifest.self, from: Data(contentsOf: manifestURL))
         }
-        manifest = try JSONDecoder().decode(Manifest.self, from: Data(contentsOf: manifestURL))
-        directory = root.appendingPathComponent("models", isDirectory: true).appendingPathComponent(manifest.id, isDirectory: true)
+        directory = root.appendingPathComponent("models", isDirectory: true).appendingPathComponent(self.manifest.id, isDirectory: true)
     }
 
     var installed: Bool { FileManager.default.fileExists(atPath: directory.path) }

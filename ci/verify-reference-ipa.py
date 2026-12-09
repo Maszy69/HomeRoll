@@ -30,7 +30,7 @@ def verify_ipa(path, ai=False):
 
         app = "Payload/HomeRoll.app"
         identifier_prefix = "org.homeroll.ai" if ai else "org.homeroll.app"
-        build = "37" if ai else "36"
+        build = "38" if ai else "36"
         bundles = {
             app: (identifier_prefix, "APPL"),
             f"{app}/PlugIns/FotosShare.appex": (f"{identifier_prefix}.share", "XPC!"),

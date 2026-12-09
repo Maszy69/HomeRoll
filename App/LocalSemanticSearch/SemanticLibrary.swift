@@ -8,6 +8,8 @@ actor SemanticLibrary {
         let visitedBuckets: Int
         let totalBuckets: Int
         let failedPreviews: Int
+        let incompleteMonths: Int
+        let unreadableMonths: Int
     }
 
     private struct Account {
@@ -23,18 +25,25 @@ actor SemanticLibrary {
     private var scanning = false
     private var installing = false
 
-    private var root: URL {
-        URL.applicationSupportDirectory.appendingPathComponent("LocalSemanticSearch", isDirectory: true)
+    private let root: URL
+    private let modelManifest: SemanticModels.Manifest?
+
+    init(root: URL = URL.applicationSupportDirectory.appendingPathComponent("LocalSemanticSearch", isDirectory: true),
+         modelManifest: SemanticModels.Manifest? = nil) {
+        self.root = root
+        self.modelManifest = modelManifest
     }
 
-    func installed() throws -> Bool { try SemanticModels(root: root).installed }
+    private func modelFiles() throws -> SemanticModels { try SemanticModels(root: root, manifest: modelManifest) }
+
+    func installed() throws -> Bool { try modelFiles().installed }
 
     func install(progress: @Sendable (Int, Int) async -> Void) async throws {
         while installing { try await Task.sleep(for: .milliseconds(150)) }
         try Task.checkCancellation()
         installing = true
         defer { installing = false }
-        try await SemanticModels(root: root).install(progress: progress)
+        try await modelFiles().install(progress: progress)
     }
 
     func releaseModel() { model = nil }
@@ -62,13 +71,36 @@ actor SemanticLibrary {
         try await account.index.retainBuckets(Set(buckets.map(\.id)))
         var failed = 0
         var visited = 0
+        var incomplete = 0
+        var unreadable = 0
+        var saved = 0
+        func report() async throws {
+            let indexed = try await account.index.count()
+            await progress(Progress(indexed: indexed, visitedBuckets: visited, totalBuckets: buckets.count,
+                                    failedPreviews: failed, incompleteMonths: incomplete, unreadableMonths: unreadable))
+        }
+        try await report()
         for bucket in buckets {
             try check(account)
-            let photos = try await source.photos(in: bucket, owner: account.scope.account)
+            let month: SemanticImmichSource.Month
+            do {
+                month = try await source.photos(in: bucket, owner: account.scope.account)
+            } catch SemanticImmichSource.SourceError.invalidMonth {
+                unreadable += 1
+                visited += 1
+                try await report()
+                continue
+            } catch SemanticImmichSource.SourceError.http(.month, 404) {
+                incomplete += 1
+                visited += 1
+                try await report()
+                continue
+            }
             try check(account)
-            let revisions = Dictionary(uniqueKeysWithValues: photos.map { ($0.id, $0.revision) })
-            let complete = try await account.index.reconcile(bucket: bucket.id, revisions: revisions)
-            for photo in photos where !complete.contains(photo.id) && !invalidated.contains(photo.id) {
+            if !month.isComplete { incomplete += 1 }
+            let revisions = Dictionary(uniqueKeysWithValues: month.photos.map { ($0.id, $0.revision) })
+            let complete = try await account.index.reconcile(bucket: bucket.id, revisions: revisions, isComplete: month.isComplete)
+            for photo in month.photos where !complete.contains(photo.id) && !invalidated.contains(photo.id) {
                 try check(account)
                 do {
                     let preview = try await source.preview(photo)
@@ -81,7 +113,9 @@ actor SemanticLibrary {
                     try check(account)
                     try await account.index.save(photo, bucket: bucket.id, vector: vector)
                     try Task.checkCancellation()
-                } catch APIError.http(let status, _) where status == 404 {
+                    saved += 1
+                    if saved == 1 || saved.isMultiple(of: 8) { try await report() }
+                } catch SemanticImmichSource.SourceError.http(.preview, let status) where [403, 404, 410].contains(status) {
                     failed += 1
                 } catch MobileCLIPS2.EmbeddingError.invalidImage {
                     failed += 1
@@ -89,11 +123,7 @@ actor SemanticLibrary {
                 try await Task.sleep(for: .milliseconds(120))
             }
             visited += 1
-            let indexed = try await account.index.count()
-            await progress(Progress(indexed: indexed, visitedBuckets: visited, totalBuckets: buckets.count, failedPreviews: failed))
-        }
-        if buckets.isEmpty {
-            await progress(Progress(indexed: 0, visitedBuckets: 0, totalBuckets: 0, failedPreviews: 0))
+            try await report()
         }
     }
 
@@ -145,7 +175,10 @@ actor SemanticLibrary {
 
     private func encoder() throws -> MobileCLIPS2 {
         if let model { return model }
-        let loaded = try SemanticModels(root: root).load()
+        let loaded: MobileCLIPS2
+        do { loaded = try modelFiles().load() }
+        catch is CancellationError { throw CancellationError() }
+        catch { throw AccessError.model }
         try Task.checkCancellation()
         model = loaded
         return loaded
@@ -194,8 +227,8 @@ actor SemanticLibrary {
     }
 
     private func makeScope(server: URL, account: String) throws -> SemanticScope {
-        try SemanticScope(server: server, account: account, model: SemanticModels(root: root).manifest.id)
+        try SemanticScope(server: server, account: account, model: modelFiles().manifest.id)
     }
 
-    enum AccessError: Error { case unverified }
+    enum AccessError: Error { case unverified, model }
 }
