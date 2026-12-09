@@ -74,12 +74,12 @@ actor SemanticLibrary {
         var incomplete = 0
         var unreadable = 0
         var saved = 0
-        func report() async throws {
+        func report(visited: Int, failed: Int, incomplete: Int, unreadable: Int) async throws {
             let indexed = try await account.index.count()
             await progress(Progress(indexed: indexed, visitedBuckets: visited, totalBuckets: buckets.count,
                                     failedPreviews: failed, incompleteMonths: incomplete, unreadableMonths: unreadable))
         }
-        try await report()
+        try await report(visited: visited, failed: failed, incomplete: incomplete, unreadable: unreadable)
         for bucket in buckets {
             try check(account)
             let month: SemanticImmichSource.Month
@@ -88,12 +88,12 @@ actor SemanticLibrary {
             } catch SemanticImmichSource.SourceError.invalidMonth {
                 unreadable += 1
                 visited += 1
-                try await report()
+                try await report(visited: visited, failed: failed, incomplete: incomplete, unreadable: unreadable)
                 continue
             } catch SemanticImmichSource.SourceError.http(.month, 404) {
                 incomplete += 1
                 visited += 1
-                try await report()
+                try await report(visited: visited, failed: failed, incomplete: incomplete, unreadable: unreadable)
                 continue
             }
             try check(account)
@@ -114,7 +114,9 @@ actor SemanticLibrary {
                     try await account.index.save(photo, bucket: bucket.id, vector: vector)
                     try Task.checkCancellation()
                     saved += 1
-                    if saved == 1 || saved.isMultiple(of: 8) { try await report() }
+                    if saved == 1 || saved.isMultiple(of: 8) {
+                        try await report(visited: visited, failed: failed, incomplete: incomplete, unreadable: unreadable)
+                    }
                 } catch SemanticImmichSource.SourceError.http(.preview, let status) where [403, 404, 410].contains(status) {
                     failed += 1
                 } catch MobileCLIPS2.EmbeddingError.invalidImage {
@@ -123,7 +125,7 @@ actor SemanticLibrary {
                 try await Task.sleep(for: .milliseconds(120))
             }
             visited += 1
-            try await report()
+            try await report(visited: visited, failed: failed, incomplete: incomplete, unreadable: unreadable)
         }
     }
 

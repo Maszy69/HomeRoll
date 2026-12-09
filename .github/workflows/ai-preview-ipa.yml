@@ -21,6 +21,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: homeroll-ai-preview-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
   XCODEGEN_VERSION: "2.49.0"
@@ -48,7 +52,7 @@ jobs:
           xcodegen generate -q
           xcodebuild build-for-testing -project HomeRoll.xcodeproj -scheme SemanticImmichIntegration \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/immich-integration-build" \
-            ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO -quiet \
+            ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO -quiet \
             2>&1 | tee "$RUNNER_TEMP/immich-compile.log"
         shell: bash
 
