@@ -14,7 +14,8 @@ on:
       - build-ipa.sh
       - ci/verify-reference-ipa.py
       - ci/install-xcodegen.sh
-      - ci/ios-integration/**
+      - .github/workflows/immich-integration-macos.yml
+      - ci/immich-integration-macos/**
       - ci/semantic/**
   workflow_dispatch:
 
@@ -31,62 +32,12 @@ env:
   XCODEGEN_SHA256: ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53
 
 jobs:
-  simulator:
-    if: github.event.repository.private == false
-    runs-on: macos-26
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          persist-credentials: false
-
-      - name: Select Xcode and install verified XcodeGen
-        run: bash ci/install-xcodegen.sh
-
-      - name: Download verified models for the fixture
-        run: python3 ci/semantic/fetch-model.py "$RUNNER_TEMP/immich-integration-models"
-
-      - name: Compile the app and its simulator tests
-        timeout-minutes: 23
-        run: |
-          xcodegen generate -q
-          xcodebuild build-for-testing -project HomeRoll.xcodeproj -scheme SemanticImmichIntegration \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/immich-integration-build" \
-            ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO -quiet \
-            2>&1 | tee "$RUNNER_TEMP/immich-compile.log"
-        shell: bash
-
-      - name: Boot the iOS simulator
-        timeout-minutes: 10
-        shell: bash
-        run: |
-          device="$(xcrun simctl list devices available --json | python3 -c '
-          import json, sys
-          devices = json.load(sys.stdin)["devices"]["com.apple.CoreSimulator.SimRuntime.iOS-26-2"]
-          print(next(device["udid"] for device in devices if device["name"] == "iPhone 17 Pro"))
-          ')"
-          xcrun simctl bootstatus "$device" -b
-          echo "SEMANTIC_SIMULATOR_ID=$device" >> "$GITHUB_ENV"
-
-      - name: Index and search a fixture Immich library on iOS
-        timeout-minutes: 8
-        run: bash ci/ios-integration/run.sh
-
-      - name: Upload simulator logs on failure
-        if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: HomeRoll-AI-simulator-log
-          path: |
-            ${{ runner.temp }}/immich-fixture.log
-            ${{ runner.temp }}/immich-compile.log
-            ${{ runner.temp }}/immich-xcodebuild.log
-          if-no-files-found: ignore
-          retention-days: 7
+  integration:
+    uses: ./.github/workflows/immich-integration-macos.yml
 
   build:
     if: github.event.repository.private == false
-    needs: simulator
+    needs: integration
     runs-on: macos-26-intel
     timeout-minutes: 30
     steps:

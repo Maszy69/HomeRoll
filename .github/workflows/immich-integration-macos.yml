@@ -1,17 +1,7 @@
 name: Immich fixture integration on macOS
 
 on:
-  push:
-    branches: [homeroll-ai]
-    paths:
-      - .github/workflows/immich-integration-macos.yml
-      - App/LocalSemanticSearch/**
-      - App/API/Models.swift
-      - Resources/SemanticModel.json
-      - ci/ios-integration/immich-fixture.py
-      - ci/immich-integration-macos/**
-      - ci/semantic/fetch-model.py
-      - ci/semantic/catalog/**
+  workflow_call:
 
 permissions:
   contents: read
@@ -50,9 +40,4 @@ jobs:
         timeout-minutes: 5
         shell: bash
         run: |
-          inputs="$RUNNER_TEMP/immich-integration-models"
-          python3 ci/ios-integration/immich-fixture.py "$inputs" &
-          fixture_pid=$!
-          trap 'kill "$fixture_pid" 2>/dev/null || true' EXIT
-          curl --fail --silent --show-error --max-time 5 --retry 5 --retry-connrefused --retry-delay 1 http://127.0.0.1:29864/health
           "$RUNNER_TEMP/immich-integration" "$RUNNER_TEMP/immich-integration-root"

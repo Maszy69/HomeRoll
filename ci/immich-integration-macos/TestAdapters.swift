@@ -10,10 +10,7 @@ struct ImmichClient: Sendable {
     let token: String? = nil
 
     func semanticRead(_ request: URLRequest) async throws -> Data {
-        let (data, response) = try await URLSession.shared.data(for: request)
-        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        guard status == 200 else { throw APIError.http(status, "Fixture preview") }
-        return data
+        throw ImmichFixture.FixtureError.unexpectedRequest
     }
 }
 

@@ -118,33 +118,3 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: org.homeroll.ai.widget
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: NO
-
-
-  SemanticImmichIntegrationTests:
-    type: bundle.unit-test
-    platform: iOS
-    sources:
-      - path: ci/ios-integration/Tests
-    dependencies:
-      - target: HomeRoll
-    settings:
-      base:
-        GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: org.homeroll.ai.integrationtests
-        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/HomeRoll.app/HomeRoll"
-        BUNDLE_LOADER: "$(TEST_HOST)"
-
-schemes:
-  HomeRoll:
-    build:
-      targets:
-        HomeRoll: all
-  SemanticImmichIntegration:
-    build:
-      targets:
-        HomeRoll: all
-        SemanticImmichIntegrationTests: [test]
-    test:
-      config: Debug
-      targets:
-        - SemanticImmichIntegrationTests

@@ -4,6 +4,7 @@ import Foundation
 struct SemanticImmichSource: Sendable {
     let server: URL
     private let token: String
+    private let read: @Sendable (URLRequest) async throws -> Data
 
     @MainActor
     init?() {
@@ -11,9 +12,12 @@ struct SemanticImmichSource: Sendable {
         self.init(server: server, token: token)
     }
 
-    init(server: URL, token: String) {
+    init(server: URL, token: String, read: @escaping @Sendable (URLRequest) async throws -> Data = { request in
+        try await ImmichClient.shared.semanticRead(request)
+    }) {
         self.server = server
         self.token = token
+        self.read = read
     }
 
     struct Month: Sendable {
@@ -118,7 +122,7 @@ struct SemanticImmichSource: Sendable {
         request.httpShouldHandleCookies = false
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         do {
-            let data = try await ImmichClient.shared.semanticRead(request)
+            let data = try await read(request)
             try Task.checkCancellation()
             return data
         } catch APIError.http(let status, _) {
