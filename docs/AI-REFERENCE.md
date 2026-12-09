@@ -1,0 +1,30 @@
+# HomeRoll 1.0.35 sur iPhone
+
+## Installation
+
+1. Si SideStore est déjà configuré, passe directement au téléchargement. Pour un premier démarrage depuis Windows, suis les étapes officielles iLoader et LocalDevVPN, puis active le mode développeur sur l’iPhone si iOS le demande. iLoader sert à l’installation de SideStore et ne requiert aucun outil de développement. [Prérequis SideStore](https://docs.sidestore.io/docs/installation/prerequisites) · [Installation](https://docs.sidestore.io/docs/installation/install)
+2. Sur un iPhone sous iOS 26 ou ultérieur, télécharge [HomeRoll.ipa depuis la release officielle v1.0.35](https://github.com/silentprovider423/HomeRoll/releases/download/v1.0.35/HomeRoll.ipa). Pour un build CI réussi, ouvre son exécution GitHub Actions, télécharge l’artifact `HomeRoll-reference-ipa`, puis décompresse le ZIP dans Fichiers pour accéder à `HomeRoll.ipa`.
+3. Connecte LocalDevVPN, ouvre SideStore, puis dans **My Apps**, touche **+** et sélectionne l’IPA dans Fichiers. Garde les extensions lors du premier test si les quotas de signature le permettent. Avec un compte gratuit, rafraîchis la signature avant les sept jours indiqués dans SideStore. [FAQ SideStore](https://docs.sidestore.io/docs/faq)
+4. Ouvre HomeRoll et saisis les paramètres Immich directement sur l’iPhone. Pour ce test de lecture, laisse la sauvegarde automatique désactivée. Ouvre la grille et un aperçu, puis vérifie la réouverture de l’app. Si les extensions sont présentes, vérifie que le widget peut être ajouté et que HomeRoll figure dans la feuille de partage, sans lancer d’envoi.
+
+La référence utilise `org.homeroll.app`, comme HomeRoll officiel. Si HomeRoll est déjà installé, l’app existante suffit à l’essai de connexion. Immich officiel peut rester installé. Les deux extensions occupent des App IDs supplémentaires. [Guide HomeRoll d’origine](https://github.com/silentprovider423/HomeRoll/blob/cb2f4d6383e0ac95e0fb98282b251acf5325fcdf/docs/SETUP.md)
+
+## Compilation et distribution
+
+Le workflow [HomeRoll Reference IPA](../.github/workflows/reference-ipa.yml) compile exactement le tag upstream `v1.0.35` (`cb2f4d6383e0ac95e0fb98282b251acf5325fcdf`). Il utilise Xcode 26.4.1 sur `macos-26`, vérifie l’archive XcodeGen 2.49.0, puis appelle le script upstream `build-ipa.sh` depuis un dossier temporaire. Le script désactive la signature Xcode et applique ensuite une signature ad hoc qui préserve les App Groups pour la re-signature par SideStore. [Image officielle du runner](https://github.com/actions/runner-images/blob/main/images/macos/macos-26-arm64-Readme.md)
+
+- Sur le fork public, GitHub peut demander d’activer Actions une première fois. Une modification du workflow ou de son vérificateur poussée sur `homeroll-ai` déclenche le build. Pour le bouton **Run workflow**, le workflow doit aussi figurer sur la branche par défaut du fork.
+- Le build vérifie les identifiants, versions, signatures, architectures et droits des trois bundles. L’artifact contient l’IPA, son SHA-256, les versions et révisions du build et l’archive des sources correspondantes. Il est conservé 14 jours.
+- Une préversion GitHub est possible uniquement via un lancement manuel en cochant **Publish a GitHub prerelease after validation**. Un build normal publie uniquement son artifact Actions.
+- En cas d’échec Xcode, consulter l’étape **Build with the upstream packaging script** et l’artifact `HomeRoll-build-log` s’il a été produit.
+
+## Vérifications faites dans Codex Cloud
+
+- IPA officiel téléchargé et contrôlé par rapport au digest publié par GitHub. Taille de 3 214 174 octets, SHA-256 `6a3015994e3218eea068cb7bf363947839ea10967a101467fdb589475927ef2c`. Archive et métadonnées des trois bundles vérifiées par [le script CI](../ci/verify-reference-ipa.py).
+- Workflow vérifié avec `actionlint` sur Linux. La compilation Xcode, la vérification Apple de la signature ad hoc du nouvel IPA et l’installation sur iPhone restent à valider.
+
+Pour signaler un problème, indiquer l’origine de l’IPA, les versions d’iOS et de SideStore, l’étape atteinte et le code d’erreur. Retirer des captures les URL Immich, e-mails, identifiants et photos. Ne jamais transmettre de jeton ni de fichier de jumelage.
+
+## Suivi upstream
+
+Le fork accueille les changements CI. La branche `homeroll-ai` accueille le développement du moteur. Pour intégrer une mise à jour, récupérer les révisions d’upstream avec `git fetch upstream main --tags`, examiner le diff depuis la dernière révision intégrée, puis fusionner la révision retenue dans une branche d’intégration avant de la porter sur `homeroll-ai`. Pour faire évoluer la référence, modifier ensemble le commit, les versions attendues par le vérificateur et les noms de l’archive et de la préversion. Cette mise à jour est indépendante de la mise à jour du moteur et de ses modèles.
